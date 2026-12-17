@@ -3,6 +3,8 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      NODE_ENV: production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,6 +21,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
       - run: npm install
+      - run: npx expo install expo-asset
       - run: npx expo install --fix
       - run: npx expo prebuild --platform android --no-install
       - run: cd android && ./gradlew assembleRelease --no-daemon --max-workers=1
