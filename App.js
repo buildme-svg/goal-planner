@@ -2,6 +2,7 @@ import React from 'react';
 import {View,StatusBar,Alert,Platform} from 'react-native';
 import {WebView} from 'react-native-webview';
 import * as N from 'expo-notifications';
+import * as WebBrowser from 'expo-web-browser';
 import html from './html';
 N.setNotificationHandler({handleNotification:async()=>({shouldShowAlert:true,shouldPlaySound:true,shouldSetBadge:false})});
 async function remind(classes){
@@ -19,10 +20,15 @@ async function remind(classes){
   for(const c of classes){const d=new Date(c.at);if(d>new Date()&&n<50){await N.scheduleNotificationAsync({content:{title:'Class soon',body:c.title},trigger:{date:d}});n++}}
   Alert.alert('Reminders set',`${n} class alerts plus daily and weekly reminders.`);
 }
+async function google(url,web){
+  const r=await WebBrowser.openAuthSessionAsync(url,'goalplanner://auth');
+  if(r.type==='success'&&r.url.includes('#'))web.current.injectJavaScript(`window.gpTokens(${JSON.stringify(r.url.split('#')[1])});true;`);
+}
 export default function App(){
+  const web=React.useRef(null);
   return <View style={{flex:1,backgroundColor:'#09090a',paddingTop:StatusBar.currentHeight||0}}>
     <StatusBar barStyle="light-content" backgroundColor="#09090a"/>
-    <WebView originWhitelist={['*']} source={{html,baseUrl:'https://planner.app'}} javaScriptEnabled domStorageEnabled
-      onMessage={e=>{try{const m=JSON.parse(e.nativeEvent.data);if(m.type==='remind')remind(m.classes)}catch(x){}}}/>
+    <WebView ref={web} originWhitelist={['*']} source={{html,baseUrl:'https://planner.app'}} javaScriptEnabled domStorageEnabled
+      onMessage={e=>{try{const m=JSON.parse(e.nativeEvent.data);if(m.type==='remind')remind(m.classes);if(m.type==='google')google(m.url,web)}catch(x){}}}/>
   </View>;
 }
